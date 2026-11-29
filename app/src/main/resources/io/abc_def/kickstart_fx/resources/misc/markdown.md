@@ -1,3 +1,7 @@
+> **Note:** This page is rendered in a JavaFX `WebView`. The markdown is converted to HTML
+> and styled with GitHub's markdown CSS. Initializing the web view takes a moment,
+> so it is only created once this page is shown for the first time.
+
 An h1 header
 ============
 

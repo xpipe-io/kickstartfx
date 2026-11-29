@@ -188,6 +188,42 @@ public class MarkdownComp extends RegionBuilder<StackPane> {
     public StackPane createSimple() {
         var sp = new StackPane();
 
+        // Creating a web view is slow, so wait until it is actually shown, e.g. not when prebuilt in the background
+        // Do it before the css and layout pass to not delay it by a frame
+        var listener = new Runnable() {
+            @Override
+            public void run() {
+                if (!sp.getChildren().isEmpty() || !isTreeVisible(sp)) {
+                    return;
+                }
+
+                populate(sp);
+                // The listeners are currently being iterated
+                var scene = sp.getScene();
+                Platform.runLater(() -> scene.removePreLayoutPulseListener(this));
+            }
+        };
+        sp.sceneProperty().subscribe((o, n) -> {
+            if (o != null) {
+                o.removePreLayoutPulseListener(listener);
+            }
+            if (n != null && sp.getChildren().isEmpty()) {
+                n.addPreLayoutPulseListener(listener);
+            }
+        });
+        return sp;
+    }
+
+    private static boolean isTreeVisible(Node node) {
+        for (var n = node; n != null; n = n.getParent()) {
+            if (!n.isVisible()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private void populate(StackPane sp) {
         if (OsType.ofLocal() == OsType.WINDOWS && AppProperties.get().getArch().equals("arm64")) {
             WEB_VIEW_SUPPORTED = false;
         }
@@ -214,7 +250,5 @@ public class MarkdownComp extends RegionBuilder<StackPane> {
             });
             sp.getChildren().add(text);
         }
-
-        return sp;
     }
 }

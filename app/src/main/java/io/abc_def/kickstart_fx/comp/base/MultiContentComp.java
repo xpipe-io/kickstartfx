@@ -19,17 +19,10 @@ import java.util.Map;
 public class MultiContentComp extends SimpleRegionBuilder {
 
     private final boolean requestFocus;
-    private final boolean lazy;
     private final Map<AbstractRegionBuilder<?, ?>, ObservableValue<Boolean>> content;
 
     public MultiContentComp(boolean requestFocus, Map<AbstractRegionBuilder<?, ?>, ObservableValue<Boolean>> content) {
-        this(requestFocus, true, content);
-    }
-
-    public MultiContentComp(
-            boolean requestFocus, boolean lazy, Map<AbstractRegionBuilder<?, ?>, ObservableValue<Boolean>> content) {
         this.requestFocus = requestFocus;
-        this.lazy = lazy;
         this.content = FXCollections.observableMap(content);
     }
 
@@ -58,15 +51,22 @@ public class MultiContentComp extends SimpleRegionBuilder {
         });
 
         for (Map.Entry<AbstractRegionBuilder<?, ?>, ObservableValue<Boolean>> e : content.entrySet()) {
-            // Only build the content once it is shown for the first time to speed up the startup
+            // Build the content lazily once it is shown or attached to a scene, which allows prebuilding it
             var r = new StackPane();
-            if (!lazy) {
-                r.getChildren().add(e.getKey().build());
-            }
+            Runnable build = () -> {
+                if (r.getChildren().isEmpty()) {
+                    r.getChildren().add(e.getKey().build());
+                }
+            };
+            r.sceneProperty().addListener((obs, o, n) -> {
+                if (n != null) {
+                    build.run();
+                }
+            });
             e.getValue().subscribe(val -> {
                 PlatformThread.runLaterIfNeeded(() -> {
-                    if (val && r.getChildren().isEmpty()) {
-                        r.getChildren().add(e.getKey().build());
+                    if (val) {
+                        build.run();
                     }
 
                     r.setManaged(val);
