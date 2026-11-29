@@ -4,6 +4,7 @@ import io.abc_def.kickstart_fx.comp.RegionBuilder;
 import io.abc_def.kickstart_fx.core.AppFontSizes;
 import io.abc_def.kickstart_fx.core.AppLayoutModel;
 import io.abc_def.kickstart_fx.core.mode.AppOperationMode;
+import io.abc_def.kickstart_fx.platform.Listeners;
 import io.abc_def.kickstart_fx.platform.PlatformThread;
 import io.abc_def.kickstart_fx.update.AppDistributionType;
 import io.abc_def.kickstart_fx.update.UpdateAvailableDialog;
@@ -12,7 +13,6 @@ import io.abc_def.kickstart_fx.util.ThreadHelper;
 import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.Property;
-import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.css.PseudoClass;
 import javafx.geometry.Insets;
@@ -29,7 +29,7 @@ import org.int4.fx.builders.common.AbstractRegionBuilder;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import java.util.function.Consumer;
+import java.util.function.BiConsumer;
 
 @AllArgsConstructor
 public class SideMenuBarComp extends RegionBuilder<VBox> {
@@ -86,8 +86,8 @@ public class SideMenuBarComp extends RegionBuilder<VBox> {
         vbox.getStyleClass().add("sidebar-comp");
 
         var queueButtons = new VBox();
-        Consumer<List<? extends AppLayoutModel.QueueEntry>> update = l -> {
-            queueButtons.getChildren().clear();
+        BiConsumer<VBox, List<? extends AppLayoutModel.QueueEntry>> update = (qb, l) -> {
+            qb.getChildren().clear();
             for (int i = l.size() - 1; i >= 0; i--) {
                 var item = l.get(i);
                 var b = new IconButtonComp(item.getIcon(), null);
@@ -111,15 +111,15 @@ public class SideMenuBarComp extends RegionBuilder<VBox> {
                     });
                 });
                 var stack = createStyle(null, b);
-                queueButtons.getChildren().add(stack.build());
+                qb.getChildren().add(stack.build());
             }
         };
 
-        update.accept(new ArrayList<>(queueEntries));
-        queueEntries.addListener((ListChangeListener<? super AppLayoutModel.QueueEntry>) c -> {
-            var l = new ArrayList<>(c.getList());
+        update.accept(queueButtons, new ArrayList<>(queueEntries));
+        Listeners.listenListWeak(queueButtons, queueEntries, (qb, list) -> {
+            var l = new ArrayList<>(list);
             PlatformThread.runLaterIfNeeded(() -> {
-                update.accept(l);
+                update.accept(qb, l);
             });
         });
         vbox.getChildren().add(queueButtons);
@@ -141,9 +141,9 @@ public class SideMenuBarComp extends RegionBuilder<VBox> {
                 return;
             }
 
-            value.addListener((c, o, n) -> {
+            Listeners.listenWeak(struc, value, (s, n) -> {
                 PlatformThread.runLaterIfNeeded(() -> {
-                    struc.pseudoClassStateChanged(selected, Objects.equals(n, e));
+                    s.pseudoClassStateChanged(selected, Objects.equals(n, e));
                 });
             });
         });

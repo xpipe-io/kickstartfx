@@ -2,6 +2,7 @@ package io.abc_def.kickstart_fx.comp.base;
 
 import io.abc_def.kickstart_fx.comp.RegionStructure;
 import io.abc_def.kickstart_fx.comp.RegionStructureBuilder;
+import io.abc_def.kickstart_fx.platform.Listeners;
 import io.abc_def.kickstart_fx.platform.PlatformThread;
 
 import javafx.beans.value.ObservableValue;
@@ -19,9 +20,9 @@ public class FontIconComp extends RegionStructureBuilder<StackPane, FontIconComp
     @Override
     public Structure createBase() {
         var fi = new FontIcon();
-        icon.subscribe(val -> {
+        Listeners.subscribeWeak(fi, icon, (f, val) -> {
             PlatformThread.runLaterIfNeeded(() -> {
-                fi.setIconLiteral(val);
+                f.setIconLiteral(val);
             });
         });
 

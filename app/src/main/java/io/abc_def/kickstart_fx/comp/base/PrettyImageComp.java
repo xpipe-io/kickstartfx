@@ -3,11 +3,13 @@ package io.abc_def.kickstart_fx.comp.base;
 import io.abc_def.kickstart_fx.comp.SimpleRegionBuilder;
 import io.abc_def.kickstart_fx.core.AppImages;
 import io.abc_def.kickstart_fx.issue.TrackEvent;
+import io.abc_def.kickstart_fx.platform.Listeners;
 import io.abc_def.kickstart_fx.platform.PlatformThread;
 import io.abc_def.kickstart_fx.prefs.AppPrefs;
 
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.SimpleStringProperty;
+import javafx.beans.property.StringProperty;
 import javafx.beans.value.ObservableValue;
 import javafx.geometry.Pos;
 import javafx.scene.image.ImageView;
@@ -16,8 +18,6 @@ import javafx.scene.layout.StackPane;
 
 import org.apache.commons.io.FilenameUtils;
 
-import java.lang.ref.WeakReference;
-import java.util.function.Consumer;
 
 public class PrettyImageComp extends SimpleRegionBuilder {
 
@@ -94,30 +94,10 @@ public class PrettyImageComp extends SimpleRegionBuilder {
         storeIcon.setSmooth(true);
         stack.getChildren().add(storeIcon);
 
-        Consumer<String> update = val -> {
-            PlatformThread.runLaterIfNeeded(() -> {
-                var useDark = AppPrefs.get() != null
-                        && AppPrefs.get().theme().getValue() != null
-                        && AppPrefs.get().theme().getValue().isDark();
-                var fixed = val != null
-                        ? FilenameUtils.removeExtension(val) + (useDark ? "-dark" : "") + "."
-                                + FilenameUtils.getExtension(val)
-                        : null;
-                image.set(fixed);
-
-                stack.getChildren().getFirst().setVisible(val != null);
-            });
-        };
-
-        value.subscribe(update);
+        var value = this.value;
+        Listeners.subscribeWeak(stack, image, value, PrettyImageComp::update);
         if (AppPrefs.get() != null) {
-            var ref = new WeakReference<>(update);
-            AppPrefs.get().theme().addListener((observable, oldValue, newValue) -> {
-                var v = ref.get();
-                if (v != null) {
-                    v.accept(value.getValue());
-                }
-            });
+            Listeners.listenWeak(stack, image, AppPrefs.get().theme(), (s, img, t) -> update(s, img, value.getValue()));
         }
 
         stack.setFocusTraversable(false);
@@ -128,5 +108,20 @@ public class PrettyImageComp extends SimpleRegionBuilder {
         stack.setAlignment(Pos.CENTER);
         stack.getStyleClass().add("stack");
         return stack;
+    }
+
+    private static void update(StackPane stack, StringProperty image, String val) {
+        PlatformThread.runLaterIfNeeded(() -> {
+            var useDark = AppPrefs.get() != null
+                    && AppPrefs.get().theme().getValue() != null
+                    && AppPrefs.get().theme().getValue().isDark();
+            var fixed = val != null
+                    ? FilenameUtils.removeExtension(val) + (useDark ? "-dark" : "") + "."
+                            + FilenameUtils.getExtension(val)
+                    : null;
+            image.set(fixed);
+
+            stack.getChildren().getFirst().setVisible(val != null);
+        });
     }
 }

@@ -2,6 +2,8 @@ package io.abc_def.kickstart_fx.page;
 
 import io.abc_def.kickstart_fx.comp.SimpleRegionBuilder;
 import io.abc_def.kickstart_fx.comp.base.VerticalComp;
+import io.abc_def.kickstart_fx.platform.BindingsHelper;
+import io.abc_def.kickstart_fx.platform.Listeners;
 import io.abc_def.kickstart_fx.platform.PlatformThread;
 import io.abc_def.kickstart_fx.prefs.AppPrefs;
 import io.abc_def.kickstart_fx.prefs.AppPrefsCategory;
@@ -63,7 +65,9 @@ public class PrefsPageComp extends SimpleRegionBuilder {
             });
         });
 
-        AppPrefs.get().getSelectedCategory().addListener((observable, oldValue, val) -> {
+        // The comp caches category nodes, so the pane keeps the comp alive instead of the global property
+        BindingsHelper.preserve(scrollPane, this);
+        Listeners.listenWeak(scrollPane, this, AppPrefs.get().getSelectedCategory(), (sp, comp, val) -> {
             if (val == null) {
                 return;
             }
@@ -76,8 +80,8 @@ public class PrefsPageComp extends SimpleRegionBuilder {
                 BooleanScope.executeExclusive(externalUpdate, () -> {
                     // This value is off initially if we haven't opened the settings before
                     // Perhaps it's the layout that is not done yet?
-                    var off = computeCategoryOffset(box, scrollPane, val);
-                    scrollPane.setVvalue(off);
+                    var off = comp.computeCategoryOffset((VBox) sp.getContent(), sp, val);
+                    sp.setVvalue(off);
                 });
             });
         });

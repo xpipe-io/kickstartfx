@@ -2,6 +2,7 @@ package io.abc_def.kickstart_fx.comp.base;
 
 import io.abc_def.kickstart_fx.comp.RegionBuilder;
 import io.abc_def.kickstart_fx.platform.LabelGraphic;
+import io.abc_def.kickstart_fx.platform.Listeners;
 import io.abc_def.kickstart_fx.platform.PlatformThread;
 
 import javafx.beans.property.SimpleObjectProperty;
@@ -40,12 +41,12 @@ public class ButtonComp extends RegionBuilder<Button> {
         var button = new Button(null);
         button.setMnemonicParsing(false);
         if (name != null) {
-            name.subscribe(t -> {
+            Listeners.subscribeWithScene(button, name, t -> {
                 PlatformThread.runLaterIfNeeded(() -> button.setText(t));
             });
         }
         if (graphic != null) {
-            graphic.subscribe(t -> {
+            Listeners.subscribeWithScene(button, graphic, t -> {
                 PlatformThread.runLaterIfNeeded(() -> {
                     if (t == null) {
                         button.setGraphic(null);

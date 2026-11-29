@@ -1,11 +1,11 @@
 package io.abc_def.kickstart_fx.comp.base;
 
 import io.abc_def.kickstart_fx.comp.RegionBuilder;
+import io.abc_def.kickstart_fx.platform.Listeners;
 import io.abc_def.kickstart_fx.platform.PlatformThread;
 
 import javafx.application.Platform;
 import javafx.beans.property.Property;
-import javafx.beans.value.ChangeListener;
 import javafx.scene.control.TextField;
 import javafx.scene.input.KeyEvent;
 
@@ -37,17 +37,20 @@ public class IntFieldComp extends RegionBuilder<TextField> {
     public TextField createSimple() {
         var field = new TextField(value.getValue() != null ? value.getValue().toString() : null);
 
-        value.addListener((ChangeListener<Number>) (observableValue, oldValue, newValue) -> {
+        var value = this.value;
+        var minValue = this.minValue;
+        var maxValue = this.maxValue;
+        Listeners.listenWeak(field, value, (f, newValue) -> {
             PlatformThread.runLaterIfNeeded(() -> {
                 // Check if control value is the same. Then don't set it as that might cause bugs
-                if ((newValue == null && field.getText().isEmpty())
-                        || Objects.equals(field.getText(), newValue != null ? newValue.toString() : null)) {
+                if ((newValue == null && f.getText().isEmpty())
+                        || Objects.equals(f.getText(), newValue != null ? newValue.toString() : null)) {
                     return;
                 }
 
                 if (newValue == null) {
                     Platform.runLater(() -> {
-                        field.setText(null);
+                        f.setText(null);
                     });
                     return;
                 }
@@ -62,7 +65,7 @@ public class IntFieldComp extends RegionBuilder<TextField> {
                     return;
                 }
 
-                field.setText(newValue.toString());
+                f.setText(newValue.toString());
             });
         });
 

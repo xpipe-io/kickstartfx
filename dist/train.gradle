@@ -6,6 +6,9 @@ def distDir = "${project.layout.buildDirectory.get()}/dist"
 // This isn't even really documented anywhere
 
 tasks.register('trainAot', DefaultTask) {
+    // The training has to run on the finished image
+    mustRunAfter 'baseDist'
+
     doLast {
         def properties = [
                 "-D" + propertyName("dataDir") + "=$distDir/local_train",
@@ -16,10 +19,8 @@ tasks.register('trainAot', DefaultTask) {
                 "-D" + propertyName("useVirtualThreads") + "=false",
         ]
 
-        def jvmName = System.getProperty("java.vendor.version")
-        def graal = jvmName != null && jvmName.toLowerCase().contains("graal")
-
         def imageDir
+        def runtimeDir
         def command
         // The cache output location is relative to the working directory of the launcher script
         def cacheOutput
@@ -28,23 +29,32 @@ tasks.register('trainAot', DefaultTask) {
         def cfgCache
         if (os.isWindows()) {
             imageDir = "$distDir/base"
-            command = ['cmd', '/c', "$imageDir/runtime/bin/${jpackageExecutableName}.bat"]
+            runtimeDir = "$imageDir/runtime"
+            command = ['cmd', '/c', "$runtimeDir/bin/${jpackageExecutableName}.bat"]
             cacheOutput = './server/cache.aot'
             cfgFile = "$imageDir/app/${jpackageExecutableName}.cfg"
             cfgCache = '$ROOTDIR/runtime/bin/server/cache.aot'
         } else if (os.isLinux()) {
             imageDir = "$distDir/base"
-            command = ["$imageDir/lib/runtime/bin/${jpackageExecutableName}"]
+            runtimeDir = "$imageDir/lib/runtime"
+            command = ["$runtimeDir/bin/${jpackageExecutableName}"]
             cacheOutput = './lib/runtime/lib/server/cache.aot'
             cfgFile = "$imageDir/lib/app/${jpackageExecutableName}.cfg"
             cfgCache = '$APPDIR/../../lib/runtime/lib/server/cache.aot'
         } else {
             imageDir = "$distDir/${productName}.app"
-            command = ["$imageDir/Contents/runtime/Contents/Home/bin/${jpackageExecutableName}"]
+            runtimeDir = "$imageDir/Contents/runtime/Contents/Home"
+            command = ["$runtimeDir/bin/${jpackageExecutableName}"]
             cacheOutput = './Contents/runtime/Contents/Home/lib/server/cache.aot'
             cfgFile = "$imageDir/Contents/app/${jpackageExecutableName}.cfg"
             cfgCache = '$ROOTDIR/Contents/runtime/Contents/Home/lib/server/cache.aot'
         }
+
+        // Check the linked runtime image instead of the JVM running Gradle, as these can differ
+        // A GraalVM image includes the JVMCI module, which is then implicitly added at runtime
+        def runtimeModules = file("$runtimeDir/release").readLines()
+                .find { it.startsWith("MODULES=") }
+        def jvmci = runtimeModules != null && runtimeModules.split(/[\s"=]+/).contains("jdk.internal.vm.ci")
 
         def jvmOptions = [
                 "-XX:+UnlockDiagnosticVMOptions",
@@ -53,14 +63,49 @@ tasks.register('trainAot', DefaultTask) {
                 "-XX:AOTCacheOutput=$cacheOutput",
                 "-Xlog:aot",
         ]
-        if (graal) {
-            jvmOptions += ["--add-modules", "jdk.internal.vm.ci"]
+
+        // Print the training output as usual, but also keep it to verify the created cache afterward
+        def output = new ByteArrayOutputStream()
+        def tee = new OutputStream() {
+            @Override
+            void write(int b) {
+                output.write(b)
+                System.out.write(b)
+            }
+
+            @Override
+            void write(byte[] b, int off, int len) {
+                output.write(b, off, len)
+                System.out.write(b, off, len)
+            }
+
+            @Override
+            void flush() {
+                System.out.flush()
+            }
         }
 
         execOps.exec {
             commandLine((command + properties).collect { it.toString() })
             workingDir imageDir
             environment "CDS_JVM_OPTS", jvmOptions.join(" ")
+            // With JVMCI enabled, the training JVM implicitly adds the jdk.internal.vm.ci module
+            // The JVM that creates the cache from the training data does not, so the module options would mismatch
+            // and silently disable the full module graph and AOT class linking
+            if (jvmci) {
+                environment "JDK_AOT_VM_OPTIONS", "--add-modules=jdk.internal.vm.ci"
+            }
+            standardOutput = tee
+        }
+
+        // The cache can be created successfully but without AOT-linked classes, e.g. if incubator modules
+        // or mismatched module options are used. This loses much of the startup benefit, so fail instead
+        // The last reported values are from the final cache creation, the earlier ones are from the training configuration
+        def log = output.toString()
+        def moduleGraph = (log =~ /Full module graph = (\w+)/).collect { it[1] }
+        def linked = (log =~ /instance classes\s*=\s*\d+, aot-linked =\s*(\d+)/).collect { it[1] as int }
+        if (moduleGraph.isEmpty() || moduleGraph.last() != 'enabled' || linked.isEmpty() || linked.last() == 0) {
+            throw new GradleException("AOT cache was created without AOT-linked classes. Check the -Xlog:aot output above for the reason")
         }
 
         def cfg = file(cfgFile)

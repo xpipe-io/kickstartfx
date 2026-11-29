@@ -1,6 +1,7 @@
 package io.abc_def.kickstart_fx.core.window;
 
 import io.abc_def.kickstart_fx.issue.ErrorEventFactory;
+import io.abc_def.kickstart_fx.platform.Listeners;
 import io.abc_def.kickstart_fx.platform.NativeWinWindowControl;
 import io.abc_def.kickstart_fx.platform.PlatformThread;
 import io.abc_def.kickstart_fx.prefs.AppPrefs;
@@ -19,7 +20,6 @@ import javafx.util.Duration;
 import lombok.SneakyThrows;
 import org.apache.commons.lang3.SystemUtils;
 
-import java.lang.ref.WeakReference;
 
 public class AppModifiedStage extends Stage {
 
@@ -56,30 +56,12 @@ public class AppModifiedStage extends Stage {
             return;
         }
 
-        // Fix GC not working when the stage is no longer needed
-        var ref = new WeakReference<>(stage);
-
         if (AppPrefs.get() != null) {
-            AppPrefs.get().theme().addListener((observable, oldValue, newValue) -> {
-                var val = ref.get();
-                if (val != null) {
-                    updateStage(val);
-                }
-            });
-            AppPrefs.get().performanceMode().addListener((observable, oldValue, newValue) -> {
-                var val = ref.get();
-                if (val != null) {
-                    updateStage(val);
-                }
-            });
+            Listeners.listenWeak(stage, AppPrefs.get().theme(), (s, v) -> updateStage(s));
+            Listeners.listenWeak(stage, AppPrefs.get().performanceMode(), (s, v) -> updateStage(s));
         }
         if (stage.getScene() != null) {
-            stage.getScene().rootProperty().addListener((observable, oldValue, newValue) -> {
-                var val = ref.get();
-                if (val != null) {
-                    applyModes(val);
-                }
-            });
+            Listeners.listenWeak(stage, stage.getScene().rootProperty(), (s, v) -> applyModes(s));
         }
     }
 

@@ -4,6 +4,7 @@ import io.abc_def.kickstart_fx.comp.RegionStructure;
 import io.abc_def.kickstart_fx.comp.RegionStructureBuilder;
 import io.abc_def.kickstart_fx.core.AppFontSizes;
 import io.abc_def.kickstart_fx.core.AppI18n;
+import io.abc_def.kickstart_fx.platform.Listeners;
 import io.abc_def.kickstart_fx.platform.PlatformThread;
 
 import javafx.beans.binding.Bindings;
@@ -69,13 +70,13 @@ public class TileButtonComp extends RegionStructureBuilder<Button, TileButtonCom
         });
 
         var header = new Label();
-        name.subscribe(value -> {
+        Listeners.subscribeWithScene(header, name, value -> {
             PlatformThread.runLaterIfNeeded(() -> {
                 header.setText(value);
             });
         });
         var desc = new Label();
-        description.subscribe(value -> {
+        Listeners.subscribeWithScene(desc, description, value -> {
             PlatformThread.runLaterIfNeeded(() -> {
                 desc.setText(value);
             });

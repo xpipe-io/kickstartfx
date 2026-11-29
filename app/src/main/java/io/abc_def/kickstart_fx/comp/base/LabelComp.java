@@ -2,6 +2,7 @@ package io.abc_def.kickstart_fx.comp.base;
 
 import io.abc_def.kickstart_fx.comp.RegionBuilder;
 import io.abc_def.kickstart_fx.platform.LabelGraphic;
+import io.abc_def.kickstart_fx.platform.Listeners;
 import io.abc_def.kickstart_fx.platform.PlatformThread;
 
 import javafx.beans.property.SimpleObjectProperty;
@@ -33,10 +34,10 @@ public class LabelComp extends RegionBuilder<Label> {
     @Override
     public Label createSimple() {
         var label = new Label();
-        text.subscribe(t -> {
+        Listeners.subscribeWithScene(label, text, t -> {
             PlatformThread.runLaterIfNeeded(() -> label.setText(t));
         });
-        graphic.subscribe(t -> {
+        Listeners.subscribeWithScene(label, graphic, t -> {
             PlatformThread.runLaterIfNeeded(() -> label.setGraphic(t != null ? t.createGraphicNode() : null));
         });
         label.setAlignment(Pos.CENTER);

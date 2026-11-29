@@ -1,6 +1,7 @@
 package io.abc_def.kickstart_fx.comp.base;
 
 import io.abc_def.kickstart_fx.comp.RegionBuilder;
+import io.abc_def.kickstart_fx.platform.Listeners;
 import io.abc_def.kickstart_fx.platform.PlatformThread;
 
 import javafx.beans.property.Property;
@@ -31,8 +32,8 @@ public class TextFieldComp extends RegionBuilder<TextField> {
                 }
             });
         }
-        lastAppliedValue.addListener((c, o, n) -> {
-            currentValue.setValue(n);
+        Listeners.listenWeak(currentValue, lastAppliedValue, (cv, n) -> {
+            cv.setValue(n);
         });
     }
 
@@ -42,15 +43,14 @@ public class TextFieldComp extends RegionBuilder<TextField> {
         text.textProperty().addListener((c, o, n) -> {
             currentValue.setValue(n != null && n.length() > 0 ? n : null);
         });
-        lastAppliedValue.addListener((c, o, n) -> {
+        Listeners.listenWeak(text, lastAppliedValue, (t, n) -> {
             PlatformThread.runLaterIfNeeded(() -> {
                 // Check if control value is the same. Then don't set it as that might cause bugs
-                if (Objects.equals(text.getText(), n)
-                        || (n == null && text.getText().isEmpty())) {
+                if (Objects.equals(t.getText(), n) || (n == null && t.getText().isEmpty())) {
                     return;
                 }
 
-                text.setText(n);
+                t.setText(n);
             });
         });
 

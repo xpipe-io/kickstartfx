@@ -4,6 +4,7 @@ import io.abc_def.kickstart_fx.core.window.AppMainWindow;
 import io.abc_def.kickstart_fx.issue.ErrorEventFactory;
 import io.abc_def.kickstart_fx.issue.TrackEvent;
 import io.abc_def.kickstart_fx.platform.ColorHelper;
+import io.abc_def.kickstart_fx.platform.Listeners;
 import io.abc_def.kickstart_fx.platform.PlatformThread;
 import io.abc_def.kickstart_fx.prefs.AppPrefs;
 import io.abc_def.kickstart_fx.prefs.PrefsChoiceValue;
@@ -33,7 +34,6 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.SneakyThrows;
 
-import java.lang.ref.WeakReference;
 import java.nio.file.Files;
 import java.util.List;
 import java.util.function.Supplier;
@@ -64,28 +64,17 @@ public class AppTheme {
                     AppPrefs.get().performanceMode().getValue());
         });
 
-        // Allow for GC
-        var ref = new WeakReference<>(stage);
-
-        AppPrefs.get().theme().subscribe(t -> {
-            var val = ref.get();
-            if (val != null) {
-                var scene = val.getScene();
-                if (scene != null) {
-                    var r = scene.getRoot();
-                    applyClasses(r, t, AppPrefs.get().performanceMode().get());
-                }
+        Listeners.subscribeWeak(stage, AppPrefs.get().theme(), (s, t) -> {
+            var scene = s.getScene();
+            if (scene != null) {
+                applyClasses(scene.getRoot(), t, AppPrefs.get().performanceMode().get());
             }
         });
 
-        AppPrefs.get().performanceMode().subscribe(pm -> {
-            var val = ref.get();
-            if (val != null) {
-                var scene = val.getScene();
-                if (scene != null) {
-                    var r = scene.getRoot();
-                    applyClasses(r, AppPrefs.get().theme().getValue(), pm);
-                }
+        Listeners.subscribeWeak(stage, AppPrefs.get().performanceMode(), (s, pm) -> {
+            var scene = s.getScene();
+            if (scene != null) {
+                applyClasses(scene.getRoot(), AppPrefs.get().theme().getValue(), pm);
             }
         });
     }

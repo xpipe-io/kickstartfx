@@ -121,11 +121,6 @@ public class AppLayoutModel {
                         new MarkdownPageComp(),
                         null),
                 new Entry(
-                        AppI18n.observable("monkeyTester"),
-                        new LabelGraphic.IconGraphic("mdi2s-shape"),
-                        new MonkeyTesterPageComp(),
-                        null),
-                new Entry(
                         AppI18n.observable("developer"),
                         new LabelGraphic.IconGraphic("mdi2c-code-tags"),
                         new DeveloperPageComp(),

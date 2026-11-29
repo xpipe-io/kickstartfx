@@ -3,6 +3,7 @@ package io.abc_def.kickstart_fx.comp.base;
 import io.abc_def.kickstart_fx.comp.RegionBuilder;
 import io.abc_def.kickstart_fx.core.AppI18n;
 import io.abc_def.kickstart_fx.platform.LabelGraphic;
+import io.abc_def.kickstart_fx.platform.Listeners;
 import io.abc_def.kickstart_fx.platform.PlatformThread;
 
 import javafx.beans.binding.Bindings;
@@ -52,20 +53,20 @@ public class ToggleSwitchComp extends RegionBuilder<ToggleSwitch> {
         s.selectedProperty().addListener((observable, oldValue, newValue) -> {
             selected.setValue(newValue);
         });
-        selected.addListener((observable, oldValue, newValue) -> {
+        Listeners.attachWithScene(s, selected, newValue -> {
             PlatformThread.runLaterIfNeeded(() -> {
-                s.setSelected(newValue);
+                s.setSelected(newValue != null ? newValue : false);
             });
         });
         if (name != null) {
-            name.subscribe(value -> {
+            Listeners.subscribeWithScene(s, name, value -> {
                 PlatformThread.runLaterIfNeeded(() -> {
                     s.setText(value);
                 });
             });
         }
         if (graphic != null) {
-            graphic.subscribe(value -> {
+            Listeners.subscribeWithScene(s, graphic, value -> {
                 PlatformThread.runLaterIfNeeded(() -> {
                     s.setGraphic(value != null ? value.createGraphicNode() : null);
                 });

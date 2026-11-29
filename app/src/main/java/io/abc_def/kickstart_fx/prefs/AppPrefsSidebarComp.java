@@ -6,6 +6,7 @@ import io.abc_def.kickstart_fx.comp.base.ButtonComp;
 import io.abc_def.kickstart_fx.comp.base.VerticalComp;
 import io.abc_def.kickstart_fx.core.AppI18n;
 import io.abc_def.kickstart_fx.core.AppRestart;
+import io.abc_def.kickstart_fx.platform.Listeners;
 import io.abc_def.kickstart_fx.platform.PlatformThread;
 
 import javafx.beans.property.ReadOnlyObjectWrapper;
@@ -41,8 +42,8 @@ public class AppPrefsSidebarComp extends SimpleRegionBuilder {
                                 struc.setGraphicTextGap(9);
                                 struc.setTextAlignment(TextAlignment.LEFT);
                                 struc.setAlignment(Pos.CENTER_LEFT);
-                                AppPrefs.get().getSelectedCategory().subscribe(val -> {
-                                    struc.pseudoClassStateChanged(
+                                Listeners.subscribeWeak(struc, AppPrefs.get().getSelectedCategory(), (s, val) -> {
+                                    s.pseudoClassStateChanged(
                                             PseudoClass.getPseudoClass("selected"), appPrefsCategory.equals(val));
                                 });
                             })
@@ -61,7 +62,7 @@ public class AppPrefsSidebarComp extends SimpleRegionBuilder {
 
         var vbox = new VerticalComp(buttons).style("sidebar");
         vbox.apply(struc -> {
-            AppPrefs.get().getSelectedCategory().subscribe(val -> {
+            Listeners.subscribeWeak(struc, AppPrefs.get().getSelectedCategory(), (s, val) -> {
                 // Null is only set temporarily to reset the scroll position
                 if (val == null) {
                     return;
@@ -69,11 +70,11 @@ public class AppPrefsSidebarComp extends SimpleRegionBuilder {
 
                 PlatformThread.runLaterIfNeeded(() -> {
                     var index = effectiveCategories.indexOf(val);
-                    if (index < 0 || index >= struc.getChildren().size()) {
+                    if (index < 0 || index >= s.getChildren().size()) {
                         return;
                     }
 
-                    ((Button) struc.getChildren().get(index)).fire();
+                    ((Button) s.getChildren().get(index)).fire();
                 });
             });
         });

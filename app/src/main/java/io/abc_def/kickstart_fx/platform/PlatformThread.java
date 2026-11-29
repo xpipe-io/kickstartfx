@@ -15,7 +15,8 @@ public class PlatformThread {
             return false;
         }
 
-        return !AppOperationMode.isInShutdown();
+        // Some other components might already be disposed
+        return !AppOperationMode.isInShutdownHook();
     }
 
     public static void enterNestedEventLoop(Object key) {

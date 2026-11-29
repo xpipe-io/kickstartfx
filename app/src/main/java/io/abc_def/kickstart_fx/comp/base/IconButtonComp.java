@@ -2,6 +2,7 @@ package io.abc_def.kickstart_fx.comp.base;
 
 import io.abc_def.kickstart_fx.comp.RegionBuilder;
 import io.abc_def.kickstart_fx.platform.LabelGraphic;
+import io.abc_def.kickstart_fx.platform.Listeners;
 import io.abc_def.kickstart_fx.platform.PlatformThread;
 
 import javafx.beans.property.SimpleObjectProperty;
@@ -46,7 +47,7 @@ public class IconButtonComp extends RegionBuilder<Button> {
         button.getStyleClass().add(Styles.FLAT);
         // AtlantaFX sets underline to true. This bugs out ikonli: https://github.com/kordamp/ikonli/issues/175
         button.setUnderline(false);
-        icon.subscribe(labelGraphic -> {
+        Listeners.subscribeWithScene(button, icon, labelGraphic -> {
             PlatformThread.runLaterIfNeeded(() -> {
                 button.setGraphic(labelGraphic != null ? labelGraphic.createGraphicNode() : null);
                 if (button.getGraphic() instanceof FontIcon fi) {
