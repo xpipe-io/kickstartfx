@@ -3,17 +3,18 @@ package io.abc_def.kickstart_fx.core.window;
 import io.abc_def.kickstart_fx.core.AppI18n;
 import io.abc_def.kickstart_fx.core.AppNames;
 import io.abc_def.kickstart_fx.core.AppProperties;
+import io.abc_def.kickstart_fx.platform.GlobalStringProperty;
 import io.abc_def.kickstart_fx.update.AppDistributionType;
 
-import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
 
 import lombok.Getter;
 
 public class AppWindowTitle {
 
+    // Changed by the update check, which runs on background threads
     @Getter
-    private static final StringProperty title = new SimpleStringProperty(createTitle());
+    private static final StringProperty title = new GlobalStringProperty(createTitle());
 
     public static void init() {
         var l = AppI18n.activeLanguage();

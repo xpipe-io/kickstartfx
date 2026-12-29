@@ -4,6 +4,7 @@ import io.abc_def.kickstart_fx.comp.RegionBuilder;
 import io.abc_def.kickstart_fx.comp.base.ModalButton;
 import io.abc_def.kickstart_fx.comp.base.ModalOverlay;
 import io.abc_def.kickstart_fx.core.AppI18n;
+import io.abc_def.kickstart_fx.core.mode.AppOperationMode;
 import io.abc_def.kickstart_fx.issue.TrackEvent;
 import io.abc_def.kickstart_fx.platform.PlatformInit;
 import io.abc_def.kickstart_fx.platform.PlatformThread;
@@ -80,6 +81,11 @@ public class AppDialog {
     }
 
     public static void show(ModalOverlay o, boolean wait) {
+        // The main window is being disposed and must not be created again
+        if (AppOperationMode.isInShutdown()) {
+            return;
+        }
+
         PlatformInit.init(true);
         AppMainWindow.init(true);
 

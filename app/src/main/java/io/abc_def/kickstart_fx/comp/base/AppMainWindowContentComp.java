@@ -74,8 +74,11 @@ public class AppMainWindowContentComp extends SimpleRegionBuilder {
                 }
             };
 
-            loadingIcon.setEffect(shadow);
-            loadingAnimation.start();
+            var animate = AppPrefs.get() == null || !AppPrefs.get().performanceMode().get();
+            if (animate) {
+                loadingIcon.setEffect(shadow);
+                loadingAnimation.start();
+            }
 
             // This allows for assigning logos even if AppImages has not been initialized yet
             var dir = "img/loading/";
@@ -131,7 +134,11 @@ public class AppMainWindowContentComp extends SimpleRegionBuilder {
 
             overlay.addListener((ListChangeListener<? super ModalOverlay>) c -> {
                 if (c.next() && c.wasAdded() && c.getAddedSubList().stream().anyMatch(o -> o != null)) {
-                    AppMainWindow.get().focus(false);
+                    // The window might already be reset during shutdown
+                    var mainWindow = AppMainWindow.get();
+                    if (mainWindow != null) {
+                        mainWindow.focus(false);
+                    }
 
                     // Close blocking modal windows
                     var childWindows = Window.getWindows().stream()

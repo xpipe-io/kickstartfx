@@ -7,6 +7,7 @@ import javafx.application.Platform;
 
 import java.util.*;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 public class PlatformThread {
 
@@ -94,7 +95,13 @@ public class PlatformThread {
                 latch.countDown();
             });
             try {
-                latch.await();
+                // Stop waiting if the platform thread becomes unavailable in the meantime,
+                // e.g. if it is blocked by an external shutdown. Otherwise, this would wait forever
+                while (!latch.await(20, TimeUnit.MILLISECONDS)) {
+                    if (!canRunPlatform()) {
+                        break;
+                    }
+                }
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }

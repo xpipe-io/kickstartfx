@@ -6,6 +6,7 @@ import io.abc_def.kickstart_fx.core.*;
 import io.abc_def.kickstart_fx.core.mode.AppOperationMode;
 import io.abc_def.kickstart_fx.issue.ErrorEventFactory;
 import io.abc_def.kickstart_fx.issue.TrackEvent;
+import io.abc_def.kickstart_fx.platform.GlobalObjectProperty;
 import io.abc_def.kickstart_fx.platform.NativeWinWindowControl;
 import io.abc_def.kickstart_fx.platform.PlatformThread;
 import io.abc_def.kickstart_fx.prefs.AppPrefs;
@@ -42,8 +43,9 @@ public class AppMainWindow {
     @Getter
     private static final Property<AppLayoutComp.Structure> loadedContent = new SimpleObjectProperty<>();
 
+    // Changed by startup threads while the window content is created
     @Getter
-    private static final Property<String> loadingText = new SimpleObjectProperty<>();
+    private static final Property<String> loadingText = new GlobalObjectProperty<>();
 
     private static AppMainWindow INSTANCE;
 
@@ -59,6 +61,11 @@ public class AppMainWindow {
     }
 
     public static void init(boolean show) {
+        // Don't create the window again after it was reset
+        if (AppOperationMode.isInShutdown()) {
+            return;
+        }
+
         if (INSTANCE != null
                 && INSTANCE.getStage() != null
                 && (!show || INSTANCE.getStage().isShowing())) {
@@ -85,15 +92,21 @@ public class AppMainWindow {
         AppModifiedStage.prepareStage(stage);
 
         var content = new AppMainWindowContentComp(stage).build();
+        var performanceMode = AppPrefs.get() != null ? AppPrefs.get().performanceMode() : new SimpleBooleanProperty();
         content.opacityProperty()
                 .bind(Bindings.createDoubleBinding(
                         () -> {
                             if (OsType.ofLocal() != OsType.MACOS) {
                                 return 1.0;
                             }
+                            // A translucent root is rendered to an offscreen buffer first
+                            if (performanceMode.get()) {
+                                return 1.0;
+                            }
                             return stage.isFocused() ? 1.0 : 0.8;
                         },
-                        stage.focusedProperty()));
+                        stage.focusedProperty(),
+                        performanceMode));
         var scene = new Scene(content, -1, -1, false);
         content.prefWidthProperty().bind(scene.widthProperty());
         content.prefHeightProperty().bind(scene.heightProperty());

@@ -4,14 +4,14 @@ import io.abc_def.kickstart_fx.comp.base.ModalButton;
 import io.abc_def.kickstart_fx.core.AppProperties;
 import io.abc_def.kickstart_fx.issue.ErrorEventFactory;
 import io.abc_def.kickstart_fx.issue.TrackEvent;
+import io.abc_def.kickstart_fx.platform.GlobalBooleanProperty;
+import io.abc_def.kickstart_fx.platform.GlobalObjectProperty;
 import io.abc_def.kickstart_fx.prefs.AppPrefs;
 import io.abc_def.kickstart_fx.util.BooleanScope;
 import io.abc_def.kickstart_fx.util.ThreadHelper;
 
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.Property;
-import javafx.beans.property.SimpleBooleanProperty;
-import javafx.beans.property.SimpleObjectProperty;
 
 import lombok.Builder;
 import lombok.Getter;
@@ -27,8 +27,9 @@ import java.util.List;
 @Getter
 public abstract class UpdateHandler {
 
-    protected final Property<AvailableRelease> lastUpdateCheckResult = new SimpleObjectProperty<>();
-    protected final BooleanProperty busy = new SimpleBooleanProperty();
+    // These are changed by background threads while the UI adds and removes listeners
+    protected final Property<AvailableRelease> lastUpdateCheckResult = new GlobalObjectProperty<>();
+    protected final BooleanProperty busy = new GlobalBooleanProperty();
 
     protected UpdateHandler(boolean startBackgroundThread) {
         if (startBackgroundThread && !AppProperties.get().isUnattendedRun()) {

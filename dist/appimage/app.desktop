@@ -2,7 +2,7 @@
 Type=Application
 Name=__NAME__
 Comment=__DESCRIPTION__
-Exec=__EXECUTABLE__
+Exec=__EXECUTABLE__ %U
 Icon=__ICON__
 Terminal=false
 Categories=Utility;Development;

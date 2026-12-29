@@ -1,5 +1,6 @@
 package io.abc_def.kickstart_fx.core.check;
 
+import io.abc_def.kickstart_fx.core.AppSystemInfo;
 import io.abc_def.kickstart_fx.issue.ErrorEventFactory;
 import io.abc_def.kickstart_fx.util.OsType;
 
@@ -8,6 +9,7 @@ import org.apache.commons.io.FileUtils;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermissions;
 
 public class AppDirectoryPermissionsCheck {
 
@@ -37,6 +39,25 @@ public class AppDirectoryPermissionsCheck {
                                 + "In case you use cloud storage, verify that your cloud storage is working and you are logged in.";
             }
             ErrorEventFactory.fromThrowable(message, e).term().expected().handle();
+        }
+    }
+
+    public static void restrictToOwner(Path dataDirectory) {
+        if (OsType.ofLocal() == OsType.WINDOWS) {
+            return;
+        }
+
+        // Directories outside the user home might be shared with other users on purpose
+        var userHome = AppSystemInfo.ofCurrent().getUserHome().normalize();
+        if (!dataDirectory.normalize().startsWith(userHome)) {
+            return;
+        }
+
+        try {
+            Files.setPosixFilePermissions(dataDirectory, PosixFilePermissions.fromString("rwx------"));
+        } catch (Exception e) {
+            // Not all file systems support POSIX permissions
+            ErrorEventFactory.fromThrowable(e).omit().expected().handle();
         }
     }
 }
