@@ -6,6 +6,7 @@ import io.abc_def.kickstart_fx.core.*;
 import io.abc_def.kickstart_fx.core.window.AppDialog;
 import io.abc_def.kickstart_fx.core.window.AppMainWindow;
 import io.abc_def.kickstart_fx.issue.TrackEvent;
+import io.abc_def.kickstart_fx.platform.AccessibilityHelper;
 import io.abc_def.kickstart_fx.platform.BindingsHelper;
 import io.abc_def.kickstart_fx.platform.Listeners;
 import io.abc_def.kickstart_fx.platform.ColorHelper;
@@ -74,7 +75,7 @@ public class AppMainWindowContentComp extends SimpleRegionBuilder {
                 }
             };
 
-            var animate = AppPrefs.get() == null || !AppPrefs.get().performanceMode().get();
+            var animate = !AccessibilityHelper.isReducedMotion();
             if (animate) {
                 loadingIcon.setEffect(shadow);
                 loadingAnimation.start();

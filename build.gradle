@@ -117,7 +117,10 @@ def getJvmArgs() {
                    '-XX:GCTimeRatio=9',
                    // The default makes GC pauses longer for some reason
                    // on older Windows systems
-                   '-XX:G1HeapRegionSize=4m'
+                   '-XX:G1HeapRegionSize=4m',
+                   // The free ratios are only applied by certain GCs, which don't happen when idle.
+                   // Without this, the heap stays expanded
+                   '-XX:G1PeriodicGCInterval=300000'
     ]
 
     // Enable preview features

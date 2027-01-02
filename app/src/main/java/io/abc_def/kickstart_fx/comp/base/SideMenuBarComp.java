@@ -2,6 +2,7 @@ package io.abc_def.kickstart_fx.comp.base;
 
 import io.abc_def.kickstart_fx.comp.RegionBuilder;
 import io.abc_def.kickstart_fx.core.AppFontSizes;
+import io.abc_def.kickstart_fx.core.AppI18n;
 import io.abc_def.kickstart_fx.core.AppLayoutModel;
 import io.abc_def.kickstart_fx.core.mode.AppOperationMode;
 import io.abc_def.kickstart_fx.platform.Listeners;
@@ -57,6 +58,10 @@ public class SideMenuBarComp extends RegionBuilder<VBox> {
 
                 value.setValue(e);
             });
+            b.apply(struc -> {
+                Tooltip.install(struc, TooltipHelper.create(e.name(), null));
+                struc.accessibleTextProperty().bind(e.name());
+            });
 
             var stack = createStyle(e, b);
             vbox.getChildren().add(stack.build());
@@ -65,6 +70,11 @@ public class SideMenuBarComp extends RegionBuilder<VBox> {
         {
             // The button is only shown if an update was already found, so no need to check again
             var b = new IconButtonComp("mdi2u-update", () -> UpdateAvailableDialog.showIfNeeded(false, false));
+            b.apply(struc -> {
+                var name = AppI18n.observable("updateAvailableTooltip");
+                Tooltip.install(struc, TooltipHelper.create(name, null));
+                struc.accessibleTextProperty().bind(name);
+            });
             var stack = createStyle(null, b);
             stack.invisible(Bindings.createBooleanBinding(
                     () -> {
@@ -95,6 +105,7 @@ public class SideMenuBarComp extends RegionBuilder<VBox> {
                     var tt = TooltipHelper.create(item.getName(), null);
                     tt.setShowDelay(Duration.millis(50));
                     Tooltip.install(struc, tt);
+                    struc.accessibleTextProperty().bind(item.getName());
 
                     struc.setOnAction(e -> {
                         struc.setDisable(true);

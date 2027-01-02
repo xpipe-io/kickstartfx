@@ -3,6 +3,8 @@ def targetDir = "/opt/$pkgName"
 def appName = productName
 
 tasks.register('appImage', DefaultTask) {
+    // The base dist must be fully finalized before copying it
+    mustRunAfter tasks.matching { it.name == 'trainAot' }
     doLast {
         copy {
             from layout.buildDirectory.dir("dist/base")

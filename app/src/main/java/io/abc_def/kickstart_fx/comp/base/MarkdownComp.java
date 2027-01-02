@@ -27,21 +27,15 @@ import javafx.scene.web.WebEngine;
 import javafx.scene.web.WebView;
 
 import lombok.SneakyThrows;
-import org.apache.commons.io.FileUtils;
 
-import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.security.MessageDigest;
-import java.util.HexFormat;
+import java.util.Base64;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.UnaryOperator;
 
 public class MarkdownComp extends RegionBuilder<StackPane> {
 
     private static Boolean WEB_VIEW_SUPPORTED;
-    private static Path DIR;
     private final ObservableValue<String> markdown;
     private final UnaryOperator<String> htmlTransformation;
     private final boolean bodyPadding;
@@ -59,42 +53,11 @@ public class MarkdownComp extends RegionBuilder<StackPane> {
         this.bodyPadding = bodyPadding;
     }
 
-    private Path getHtmlFile(String markdown) {
-        if (DIR == null) {
-            DIR = AppCache.getBasePath().resolve("md");
-        }
-
-        if (markdown == null) {
-            return null;
-        }
-
-        // Key the file by the final html so that the padding and transformation are taken into account
+    // Links to anchors don't work with loadContent, see https://bugs.openjdk.org/browse/JDK-8199014
+    private String createDataUrl(String markdown) {
         var html = MarkdownHelper.toHtml(markdown, s -> s, htmlTransformation, bodyPadding ? "padded" : null);
-        // Rebuild files for updates in case the css have been changed
-        var hash = AppProperties.get().isRuntimeImage()
-                ? sha256(html + AppProperties.get().getVersion())
-                : sha256(html);
-        var file = DIR.resolve("md-" + hash + ".html");
-        if (Files.exists(file)) {
-            return file;
-        }
-
-        try {
-            // Workaround for https://bugs.openjdk.org/browse/JDK-8199014
-            FileUtils.forceMkdir(file.getParent().toFile());
-            Files.writeString(file, html);
-            return file;
-        } catch (IOException e) {
-            // Any possible IO errors can occur here
-            ErrorEventFactory.fromThrowable(e).expected().handle();
-            return null;
-        }
-    }
-
-    @SneakyThrows
-    private static String sha256(String s) {
-        var digest = MessageDigest.getInstance("SHA-256").digest(s.getBytes(StandardCharsets.UTF_8));
-        return HexFormat.of().formatHex(digest);
+        return "data:text/html;charset=utf-8;base64,"
+                + Base64.getEncoder().encodeToString(html.getBytes(StandardCharsets.UTF_8));
     }
 
     @SneakyThrows
@@ -130,21 +93,19 @@ public class MarkdownComp extends RegionBuilder<StackPane> {
 
         var counter = new AtomicInteger();
         markdown.subscribe(val -> {
-            // Rendering the markdown and writing the file can take a while, so do it in the background
             var current = counter.incrementAndGet();
-            ThreadHelper.runAsync(() -> {
-                var file = getHtmlFile(val);
-                if (file == null) {
-                    return;
-                }
+            if (val == null) {
+                return;
+            }
 
+            // The first rendering can take a while, so do it in the background
+            ThreadHelper.runAsync(() -> {
+                var url = createDataUrl(val);
                 PlatformThread.runLaterIfNeeded(() -> {
                     // Ignore outdated results if the markdown changed in the meantime
-                    if (current != counter.get()) {
-                        return;
+                    if (current == counter.get()) {
+                        wv.getEngine().load(url);
                     }
-
-                    wv.getEngine().load(file.toUri().toString());
                 });
             });
         });
@@ -234,7 +195,12 @@ public class MarkdownComp extends RegionBuilder<StackPane> {
                 WEB_VIEW_SUPPORTED = true;
                 sp.getChildren().addAll(wv);
             } catch (Throwable t) {
-                ErrorEventFactory.fromThrowable(t).handle();
+                var event = ErrorEventFactory.fromThrowable(t);
+                // The native web view library can't be loaded on some systems
+                if (t instanceof LinkageError) {
+                    event.expected();
+                }
+                event.handle();
                 WEB_VIEW_SUPPORTED = false;
             }
         }

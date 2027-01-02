@@ -98,12 +98,16 @@ tasks.register('trainAot', DefaultTask) {
             standardOutput = tee
         }
 
-        // The cache can be created successfully but without AOT-linked classes, e.g. if incubator modules
+        // The JVM still exits with 0 if the cache could not be created
+        // It can also be created successfully but without AOT-linked classes, e.g. if incubator modules
         // or mismatched module options are used. This loses much of the startup benefit, so fail instead
         // The last reported values are from the final cache creation, the earlier ones are from the training configuration
         def log = output.toString()
         def moduleGraph = (log =~ /Full module graph = (\w+)/).collect { it[1] }
         def linked = (log =~ /instance classes\s*=\s*\d+, aot-linked =\s*(\d+)/).collect { it[1] as int }
+        if (!log.contains("AOTCache creation is complete")) {
+            throw new GradleException("AOT cache was not created. Check the -Xlog:aot output above for the reason")
+        }
         if (moduleGraph.isEmpty() || moduleGraph.last() != 'enabled' || linked.isEmpty() || linked.last() == 0) {
             throw new GradleException("AOT cache was created without AOT-linked classes. Check the -Xlog:aot output above for the reason")
         }

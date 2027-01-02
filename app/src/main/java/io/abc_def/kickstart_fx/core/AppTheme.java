@@ -3,6 +3,7 @@ package io.abc_def.kickstart_fx.core;
 import io.abc_def.kickstart_fx.core.window.AppMainWindow;
 import io.abc_def.kickstart_fx.issue.ErrorEventFactory;
 import io.abc_def.kickstart_fx.issue.TrackEvent;
+import io.abc_def.kickstart_fx.platform.AccessibilityHelper;
 import io.abc_def.kickstart_fx.platform.ColorHelper;
 import io.abc_def.kickstart_fx.platform.Listeners;
 import io.abc_def.kickstart_fx.platform.PlatformThread;
@@ -243,8 +244,8 @@ public class AppTheme {
 
             TrackEvent.debug("Setting theme " + newTheme.getId() + " for scene");
 
-            // Don't animate transition in performance mode
-            if (AppPrefs.get() == null || AppPrefs.get().performanceMode().get()) {
+            // Don't animate transition in performance mode or with reduced motion
+            if (AppPrefs.get() == null || AccessibilityHelper.isReducedMotion()) {
                 newTheme.apply();
                 return;
             }

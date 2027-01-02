@@ -110,6 +110,8 @@ jobs:
     concurrency:
       group: publish
       cancel-in-progress: false
+      # By default, a new run replaces one that is already waiting
+      queue: max
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

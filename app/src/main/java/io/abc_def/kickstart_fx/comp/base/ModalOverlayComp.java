@@ -5,9 +5,9 @@ import io.abc_def.kickstart_fx.comp.SimpleRegionBuilder;
 import io.abc_def.kickstart_fx.core.AppFontSizes;
 import io.abc_def.kickstart_fx.core.AppI18n;
 import io.abc_def.kickstart_fx.core.AppLogs;
+import io.abc_def.kickstart_fx.platform.AccessibilityHelper;
 import io.abc_def.kickstart_fx.platform.LabelGraphic;
 import io.abc_def.kickstart_fx.platform.PlatformThread;
-import io.abc_def.kickstart_fx.prefs.AppPrefs;
 import io.abc_def.kickstart_fx.util.OsType;
 
 import javafx.application.Platform;
@@ -16,6 +16,7 @@ import javafx.beans.property.Property;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.value.ObservableDoubleValue;
 import javafx.geometry.Pos;
+import javafx.scene.AccessibleRole;
 import javafx.scene.control.Button;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -154,8 +155,7 @@ public class ModalOverlayComp extends SimpleRegionBuilder {
     }
 
     private void updateTransitions(ModalPane modal) {
-        var animate = OsType.ofLocal() != OsType.LINUX
-                && (AppPrefs.get() == null || !AppPrefs.get().performanceMode().get());
+        var animate = OsType.ofLocal() != OsType.LINUX && !AccessibilityHelper.isReducedMotion();
         // Replacing a factory drops the listeners of a running transition, so only do it on an actual change
         if (animate == (modal.getInTransitionFactory() != null)) {
             return;
@@ -248,6 +248,10 @@ public class ModalOverlayComp extends SimpleRegionBuilder {
                 setRightAnchor(closeButton, 19d);
             }
         };
+        modalBox.setAccessibleRole(AccessibleRole.DIALOG);
+        if (newValue.getTitle() != null) {
+            modalBox.setAccessibleText(newValue.getTitle().getValue());
+        }
         modalBox.setOnClose(event -> {
             overlayContent.setValue(null);
             event.consume();

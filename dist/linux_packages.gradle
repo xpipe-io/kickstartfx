@@ -9,6 +9,7 @@ ospackage {
     packageGroup = 'default'
     version = project.canonicalVersionString
     release = versionReleaseNumber
+    summary = 'Kickstart your JavaFX application'
     packageDescription = 'Kickstart your JavaFX application'
     url = 'https://kickstartfx.xpipe.io'
     user = 'root'
@@ -47,6 +48,9 @@ ospackage {
 }
 
 buildDeb {
+    // The base dist must be fully finalized before packaging it
+    mustRunAfter tasks.matching { it.name == 'trainAot' }
+
     // Java
     requires('libc6')
     requires('zlib1g')
@@ -66,6 +70,7 @@ buildDeb {
     requires('libpangoft2-1.0-0')
     requires('libx11-6')
     requires('libxtst6')
+    requires('libxxf86vm1')
 
     requires('hicolor-icon-theme')
 
@@ -75,6 +80,9 @@ buildDeb {
 }
 
 buildRpm {
+    // The base dist must be fully finalized before packaging it
+    mustRunAfter tasks.matching { it.name == 'trainAot' }
+
     // Java
     requires('libc.so.6()(64bit)')
     requires('libz.so.1()(64bit)')

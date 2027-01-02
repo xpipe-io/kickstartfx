@@ -1,14 +1,11 @@
 package io.abc_def.kickstart_fx.comp.base;
 
 import io.abc_def.kickstart_fx.comp.RegionBuilder;
-import io.abc_def.kickstart_fx.core.AppI18n;
 import io.abc_def.kickstart_fx.platform.LabelGraphic;
 import io.abc_def.kickstart_fx.platform.Listeners;
 import io.abc_def.kickstart_fx.platform.PlatformThread;
 
-import javafx.beans.binding.Bindings;
 import javafx.beans.property.Property;
-import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.value.ObservableValue;
 import javafx.css.PseudoClass;
 import javafx.geometry.Pos;
@@ -36,17 +33,6 @@ public class ToggleSwitchComp extends RegionBuilder<ToggleSwitch> {
                 event.consume();
             }
         });
-        s.accessibleTextProperty()
-                .bind(Bindings.createStringBinding(
-                        () -> {
-                            if (name != null && name.getValue() != null) {
-                                return name.getValue();
-                            }
-
-                            return AppI18n.get("toggleButton");
-                        },
-                        name != null ? name : new ReadOnlyObjectWrapper<>(),
-                        AppI18n.activeLanguage()));
         s.setAlignment(Pos.CENTER);
         s.getStyleClass().add("toggle-switch-comp");
         s.setSelected(selected.getValue() != null ? selected.getValue() : false);
@@ -62,6 +48,8 @@ public class ToggleSwitchComp extends RegionBuilder<ToggleSwitch> {
             Listeners.subscribeWithScene(s, name, value -> {
                 PlatformThread.runLaterIfNeeded(() -> {
                     s.setText(value);
+                    // The skin does not report the text by itself
+                    s.setAccessibleText(value);
                 });
             });
         }
